@@ -476,6 +476,11 @@ func setGcfgWithEnvMap(ref reflect.Value, prefix string, env map[string]string) 
 					// name would otherwise lose the wrong part
 					// of itself.
 					k := strings.TrimSuffix(e, suf)
+					if k == "" {
+						// Only the unnamed pass may create the unnamed
+						// subsection, from a name without the extra separator.
+						continue
+					}
 					if err := set(subsection(k).FieldByIndex(ff.index), secPrefix+"_"+e, v, ff.intMode); err != nil {
 						return Report{}, err
 					}

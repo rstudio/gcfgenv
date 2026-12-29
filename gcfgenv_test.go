@@ -779,6 +779,61 @@ func (s *Suite) TestUnnamedSubsectionIsNotCreatedBesideANamedOne(c *check.C) {
 	c.Check(report.Unused, check.DeepEquals, []string{"APP_SEC_COUNT"})
 }
 
+func (s *Suite) TestEmptySubsectionNameIsNotCreated(c *check.C) {
+	type sec struct {
+		Logging bool
+		Other   string
+	}
+	type config struct {
+		LDAP         map[string]*sec
+		Default_LDAP sec
+	}
+
+	// A doubled separator must not create an unnamed subsection alongside
+	// one defined in a file or created by another environment variable.
+	for _, tc := range []struct {
+		input   string
+		env     map[string]string
+		applied []string
+		want    map[string]*sec
+	}{
+		{
+			input: "[LDAP \"corp\"]\n",
+			env:   map[string]string{"CONNECT_LDAP__LOGGING": "true"},
+			want:  map[string]*sec{"corp": {Other: "default"}},
+		},
+		{
+			env: map[string]string{
+				"CONNECT_LDAP__LOGGING":     "true",
+				"CONNECT_LDAP_corp_LOGGING": "true",
+			},
+			applied: []string{"CONNECT_LDAP_corp_LOGGING"},
+			want:    map[string]*sec{"corp": {Logging: true, Other: "default"}},
+		},
+		{
+			env: map[string]string{"CONNECT_LDAP__LOGGING": "invalid"},
+		},
+		{
+			// A real, non-empty key beginning with an underscore is allowed.
+			env: map[string]string{
+				"CONNECT_LDAP__LOGGING":      "true",
+				"CONNECT_LDAP__corp_LOGGING": "true",
+			},
+			applied: []string{"CONNECT_LDAP__corp_LOGGING"},
+			want:    map[string]*sec{"_corp": {Logging: true, Other: "default"}},
+		},
+	} {
+		cfg := config{Default_LDAP: sec{Other: "default"}}
+		report, err := readWithMapIntoReport(strings.NewReader(tc.input), tc.env, "CONNECT", &cfg)
+		c.Assert(err, check.IsNil)
+		c.Check(report, check.DeepEquals, Report{
+			Applied: tc.applied,
+			Unused:  []string{"CONNECT_LDAP__LOGGING"},
+		})
+		c.Check(cfg.LDAP, check.DeepEquals, tc.want)
+	}
+}
+
 func (s *Suite) TestUnnamedSubsectionDoesNotOverrideAKey(c *check.C) {
 	// SEC_A_B could be property A_B of the unnamed subsection or property B
 	// of subsection A. The keyed reading is the one older versions applied,

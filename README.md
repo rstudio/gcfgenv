@@ -56,6 +56,9 @@ rules:
 * Leaving the subsection name out creates the unnamed subsection only when the
   section has no named subsection, from the file or from another variable.
   Otherwise the variable sets nothing and is reported as unused.
+  To name the unnamed subsection, omit the subsection name and its separator
+  (`SEC_FIELD`, not `SEC__FIELD`). An empty key in the named-subsection pass
+  does not create an unnamed subsection.
 * When one property's name ends in another's, as with `Other_Field` and
   `Field`, a variable such as `SEC_K_OTHER_FIELD` sets whichever of the two is
   declared first in the struct, with the rest of the name as the subsection.
